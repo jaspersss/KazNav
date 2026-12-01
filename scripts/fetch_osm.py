@@ -201,6 +201,7 @@ def fetch_site_details(site: dict) -> dict:
     [out:json][timeout:60];
     (
       way["building"]({bbox_str});
+      node["addr:housenumber"]({bbox_str});
       node["barrier"~"^(gate|lift_gate)$"]({bbox_str});
       node["entrance"~"^(main|yes)$"]({bbox_str});
       way["highway"]["highway"!~"^(proposed|construction)$"]({bbox_str});
@@ -215,6 +216,7 @@ def fetch_site_details(site: dict) -> dict:
     nodes_map = {}
     ways = []
     gate_nodes = []
+    addr_nodes = []
 
     for el in elements:
         etype = el.get("type")
@@ -228,6 +230,14 @@ def fetch_site_details(site: dict) -> dict:
                     "lon": round_coord(el["lon"]),
                     "name": tags.get("name") or ("Hoofdingang" if tags.get("entrance") == "main" else "Poort"),
                     "type": tags.get("barrier") or tags.get("entrance", "gate"),
+                })
+            if tags.get("addr:housenumber") or tags.get("ref"):
+                addr_nodes.append({
+                    "lat": round_coord(el["lat"]),
+                    "lon": round_coord(el["lon"]),
+                    "housenumber": tags.get("addr:housenumber", "").strip(),
+                    "street": tags.get("addr:street", "").strip(),
+                    "ref": tags.get("ref", "").strip(),
                 })
         elif etype == "way":
             ways.append(el)
@@ -262,6 +272,16 @@ def fetch_site_details(site: dict) -> dict:
                 b_hnr = tags.get("addr:housenumber", "").strip()
                 b_street = tags.get("addr:street", "").strip()
                 b_desc = tags.get("description", "").strip()
+                if not b_hnr or not b_ref:
+                    for an in addr_nodes:
+                        if point_in_polygon(an["lat"], an["lon"], coords):
+                            if not b_hnr and an["housenumber"]:
+                                b_hnr = an["housenumber"]
+                            if not b_street and an["street"]:
+                                b_street = an["street"]
+                            if not b_ref and an["ref"]:
+                                b_ref = an["ref"]
+                            break
                 buildings.append({
                     "id": f"w{way['id']}",
                     "name": b_name,

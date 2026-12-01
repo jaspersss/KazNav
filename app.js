@@ -117,6 +117,12 @@
       if (matches.length >= 150) break;
     }
 
+    matches.sort((a, b) => {
+      const aHas = (a.ref || a.gebouw_naam || a.huisnummer) ? 0 : 1;
+      const bHas = (b.ref || b.gebouw_naam || b.huisnummer) ? 0 : 1;
+      return aHas - bHas;
+    });
+
     renderResults(matches);
   }
 
