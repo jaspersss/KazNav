@@ -92,7 +92,12 @@
     const parts = [];
     if (item.ref) parts.push(`Gebouw ${item.ref}`);
     if (item.gebouw_naam) parts.push(item.gebouw_naam);
-    if (parts.length === 0 && item.huisnummer) parts.push(`Nr. ${item.huisnummer}`);
+    if (parts.length === 0 && item.huisnummer) {
+      const shortHnr = item.huisnummer.includes("-")
+        ? item.huisnummer.split("-").slice(1).join("-")
+        : item.huisnummer;
+      parts.push(`Gebouw ${shortHnr}`);
+    }
     if (parts.length === 0) parts.push(`Gebouw (${item.id})`);
     return parts.join(" — ");
   }
