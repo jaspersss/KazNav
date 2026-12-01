@@ -72,40 +72,17 @@
           <h2 id="detailTitle"></h2>
           <p class="detail-meta" id="detailMeta"></p>
 
-          <div class="gate-selector-wrap hidden" id="gateSelectorWrap">
-            <label for="gateSelect">Kies poort / ingang:</label>
-            <select id="gateSelect"></select>
-          </div>
-
-          <div class="route-summary" id="routeSummary">
-            <div class="route-stat">
-              <span class="stat-label">Afstand vanaf poort</span>
-              <span class="stat-value" id="routeDist">—</span>
-            </div>
-            <div class="route-stat">
-              <span class="stat-label">Lopen / Rijden</span>
-              <span class="stat-value" id="routeTime">—</span>
-            </div>
-          </div>
-
-          <div class="fallback-notice hidden" id="fallbackNotice">
-            Geen verbonden interne weg gevonden in OSM; directe lijn weergegeven.
-          </div>
-
           <div class="coords-box" id="coordsBox"></div>
 
           <div class="action-buttons">
-            <a id="btnGmapsViaGate" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-              Navigeer via poort naar gebouw (Google Maps)
-            </a>
-            <a id="btnGmapsGateOnly" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
-              Alleen naar de poort (Google Maps)
+            <a id="btnGmapsBuilding" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              Open locatie in Google Maps
             </a>
             <button id="btnGps" class="btn btn-outline">
               📍 Mijn locatie (Live GPS)
             </button>
             <button id="btnPrint" class="btn btn-outline">
-              🖨️ Print / Opslaan als PDF
+              🖨️ Print / Opslaan als PDF (hele kazerne)
             </button>
           </div>
         </div>
@@ -137,7 +114,6 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="./router.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

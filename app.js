@@ -4,7 +4,7 @@
   const siteCache = new Map();
   let currentSite = null;
   let currentBuilding = null;
-  let currentGate = null;
+  let sitePolygonLayer = null;
 
   // Map & Layers
   const map = L.map("map", { zoomControl: true }).setView([52.1326, 5.2913], 7);
@@ -14,7 +14,6 @@
   }).addTo(map);
 
   const siteLayer = L.layerGroup().addTo(map);
-  const routeLayer = L.layerGroup().addTo(map);
   const gpsLayer = L.layerGroup().addTo(map);
 
   let gpsWatchId = null;
@@ -32,14 +31,8 @@
   const detailKazerne = document.getElementById("detailKazerne");
   const detailTitle = document.getElementById("detailTitle");
   const detailMeta = document.getElementById("detailMeta");
-  const gateSelectorWrap = document.getElementById("gateSelectorWrap");
-  const gateSelect = document.getElementById("gateSelect");
-  const routeDist = document.getElementById("routeDist");
-  const routeTime = document.getElementById("routeTime");
-  const fallbackNotice = document.getElementById("fallbackNotice");
   const coordsBox = document.getElementById("coordsBox");
-  const btnGmapsViaGate = document.getElementById("btnGmapsViaGate");
-  const btnGmapsGateOnly = document.getElementById("btnGmapsGateOnly");
+  const btnGmapsBuilding = document.getElementById("btnGmapsBuilding");
   const btnGps = document.getElementById("btnGps");
   const btnPrint = document.getElementById("btnPrint");
   const printTitle = document.getElementById("printTitle");
@@ -181,25 +174,6 @@
         poly: [],
       };
 
-      const gates = site.gates && site.gates.length > 0 ? site.gates : [{
-        id: "none",
-        name: "Locatiecentrum",
-        lat: currentBuilding.lat,
-        lon: currentBuilding.lon,
-      }];
-      currentGate = gates[0];
-
-      // Populate gate selector
-      gateSelect.innerHTML = "";
-      gates.forEach((g, idx) => {
-        const opt = document.createElement("option");
-        opt.value = idx;
-        opt.textContent = g.name || `Poort ${idx + 1}`;
-        gateSelect.appendChild(opt);
-      });
-      gateSelectorWrap.classList.toggle("hidden", gates.length <= 1);
-
-      // Show detail panel
       resultsSection.classList.add("hidden");
       detailPanel.classList.remove("hidden");
 
@@ -212,9 +186,8 @@
       if (currentBuilding.description) metaParts.push(currentBuilding.description);
       detailMeta.textContent = metaParts.join(" • ") || "OpenStreetMap-gebouw";
 
-      drawSiteAndRoute();
+      drawBuildingOnSite();
 
-      // On mobile, collapse sidebar slightly or let user toggle
       if (window.innerWidth <= 768) {
         sidebar.classList.add("collapsed");
         setTimeout(() => map.invalidateSize(), 150);
@@ -225,18 +198,18 @@
     }
   }
 
-  function drawSiteAndRoute() {
-    if (!currentSite || !currentBuilding || !currentGate) return;
+  function drawBuildingOnSite() {
+    if (!currentSite || !currentBuilding) return;
 
     siteLayer.clearLayers();
-    routeLayer.clearLayers();
+    sitePolygonLayer = null;
 
-    // 1. Site contour
+    // 1. Site contour (hele kazerne)
     if (currentSite.poly && currentSite.poly.length >= 3) {
-      L.polygon(currentSite.poly, {
+      sitePolygonLayer = L.polygon(currentSite.poly, {
         color: "#1e3a2f",
         weight: 2,
-        opacity: 0.7,
+        opacity: 0.75,
         fillColor: "#1e3a2f",
         fillOpacity: 0.05,
       }).addTo(siteLayer);
@@ -248,7 +221,7 @@
         color: "#ea580c",
         weight: 3,
         fillColor: "#facc15",
-        fillOpacity: 0.55,
+        fillOpacity: 0.65,
       }).addTo(siteLayer);
     }
 
@@ -259,73 +232,44 @@
       gebouw_naam: currentBuilding.name,
       huisnummer: currentBuilding.housenumber,
     });
-    L.circleMarker([currentBuilding.lat, currentBuilding.lon], {
-      radius: 8,
+    const bMarker = L.circleMarker([currentBuilding.lat, currentBuilding.lon], {
+      radius: 9,
       color: "#9a3412",
       weight: 2,
       fillColor: "#f97316",
       fillOpacity: 1,
     })
-      .bindTooltip(bLabel, { permanent: true, direction: "top", offset: [0, -8] })
+      .bindTooltip(bLabel, { permanent: true, direction: "top", offset: [0, -10] })
       .addTo(siteLayer);
-
-    // 4. Gate marker
-    const gateLabel = `Poort / Hoofdwacht: ${currentGate.name || "Ingang"}`;
-    L.circleMarker([currentGate.lat, currentGate.lon], {
-      radius: 8,
-      color: "#1e3a2f",
-      weight: 2,
-      fillColor: "#22c55e",
-      fillOpacity: 1,
-    })
-      .bindTooltip(gateLabel, { permanent: true, direction: "bottom", offset: [0, 8] })
-      .addTo(siteLayer);
-
-    // 5. Client-side route
-    const route = computeRoute(
-      currentSite.roads,
-      currentGate.lat,
-      currentGate.lon,
-      currentBuilding.lat,
-      currentBuilding.lon
-    );
-
-    const routeLine = L.polyline(route.path, {
-      color: route.fallback ? "#dc2626" : "#2563eb",
-      weight: 5,
-      opacity: 0.85,
-      dashArray: route.fallback ? "8, 8" : null,
-    }).addTo(routeLayer);
-
-    fallbackNotice.classList.toggle("hidden", !route.fallback);
-
-    // Update stats
-    const distM = route.distance_m;
-    const walkMin = Math.max(1, Math.round(distM / 83.3)); // ~5 km/h
-    const driveMin = Math.max(1, Math.round(distM / 416.7)); // ~25 km/h
-    routeDist.textContent = `${distM} m`;
-    routeTime.textContent = `~${walkMin} min / ~${driveMin} min`;
 
     coordsBox.innerHTML = `
-      <strong>Poort:</strong> ${currentGate.lat.toFixed(5)}, ${currentGate.lon.toFixed(5)}<br>
-      <strong>Gebouw:</strong> ${currentBuilding.lat.toFixed(5)}, ${currentBuilding.lon.toFixed(5)}
+      <strong>Gebouw GPS:</strong> ${currentBuilding.lat.toFixed(5)}, ${currentBuilding.lon.toFixed(5)}
     `;
 
-    // Update Google Maps links
-    btnGmapsViaGate.href = `https://www.google.com/maps/dir/?api=1&waypoints=${currentGate.lat},${currentGate.lon}&destination=${currentBuilding.lat},${currentBuilding.lon}&travelmode=driving`;
-    btnGmapsGateOnly.href = `https://www.google.com/maps/dir/?api=1&destination=${currentGate.lat},${currentGate.lon}&travelmode=driving`;
+    btnGmapsBuilding.href = `https://www.google.com/maps/search/?api=1&query=${currentBuilding.lat},${currentBuilding.lon}`;
 
     // Update Print Header
     printTitle.textContent = `${currentSite.name} — ${bLabel}`;
     printInfo.innerHTML = `
-      <strong>Poort:</strong> ${escapeHtml(currentGate.name || "Hoofdwacht")} (${currentGate.lat.toFixed(5)}, ${currentGate.lon.toFixed(5)}) &nbsp;|&nbsp;
-      <strong>Gebouw:</strong> ${currentBuilding.lat.toFixed(5)}, ${currentBuilding.lon.toFixed(5)} &nbsp;|&nbsp;
-      <strong>Afstand vanaf poort:</strong> ${distM} m (~${walkMin} min lopen)
+      <strong>Locatie:</strong> ${escapeHtml(currentSite.name)} &nbsp;|&nbsp;
+      <strong>Gebouw:</strong> ${escapeHtml(bLabel)} &nbsp;|&nbsp;
+      <strong>GPS:</strong> ${currentBuilding.lat.toFixed(5)}, ${currentBuilding.lon.toFixed(5)}
     `;
 
-    // Fit map bounds
-    const bounds = routeLine.getBounds().pad(0.25);
-    map.fitBounds(bounds);
+    // Zoom to building on screen
+    map.setView([currentBuilding.lat, currentBuilding.lon], 17);
+    if (bMarker && !sitePolygonLayer) {
+      map.setView([currentBuilding.lat, currentBuilding.lon], 17);
+    }
+  }
+
+  function fitWholeSiteForPrint() {
+    map.invalidateSize();
+    if (sitePolygonLayer) {
+      map.fitBounds(sitePolygonLayer.getBounds().pad(0.08), { animate: false });
+    } else if (currentBuilding) {
+      map.setView([currentBuilding.lat, currentBuilding.lon], 16, { animate: false });
+    }
   }
 
   // Event Listeners
@@ -341,12 +285,6 @@
   backToResultsBtn.addEventListener("click", () => {
     detailPanel.classList.add("hidden");
     resultsSection.classList.remove("hidden");
-  });
-
-  gateSelect.addEventListener("change", () => {
-    if (!currentSite || !currentSite.gates) return;
-    currentGate = currentSite.gates[Number(gateSelect.value)] || currentSite.gates[0];
-    drawSiteAndRoute();
   });
 
   btnGps.addEventListener("click", () => {
@@ -395,9 +333,11 @@
   });
 
   btnPrint.addEventListener("click", () => {
-    map.invalidateSize();
-    setTimeout(() => window.print(), 200);
+    fitWholeSiteForPrint();
+    setTimeout(() => window.print(), 300);
   });
+
+  window.addEventListener("beforeprint", fitWholeSiteForPrint);
 
   mobileToggleBtn.addEventListener("click", () => {
     sidebar.classList.toggle("collapsed");
