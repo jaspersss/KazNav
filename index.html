@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KazNav — Kazerne Navigator</title>
+  <meta name="description" content="Zoek Nederlandse defensielocaties en gebouwen op basis van OpenStreetMap-data, met interne routering vanaf de poort." />
+  <meta name="theme-color" content="#1e3a2f" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar / Mobile Drawer -->
+    <aside class="sidebar" id="sidebar">
+      <header class="brand-header">
+        <div class="brand-title">
+          <img src="./icon.svg" alt="KazNav logo" class="brand-logo" />
+          <div>
+            <h1>KazNav</h1>
+            <p class="subtitle">OpenStreetMap Kazerne Navigator</p>
+          </div>
+        </div>
+        <div class="data-status" id="dataStatus">Laden...</div>
+      </header>
+
+      <!-- Zoeksectie -->
+      <section class="search-section">
+        <div class="search-box">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Zoek kazerne, gebouwnr, naam of huisnr..."
+            autocomplete="off"
+            aria-label="Zoek kazerne of gebouw"
+          />
+          <button id="clearSearchBtn" class="clear-btn hidden" title="Wis zoekopdracht" aria-label="Wis zoekopdracht">✕</button>
+        </div>
+
+        <div class="kazerne-filter">
+          <label for="kazerneSelect">Of kies eerst een locatie:</label>
+          <select id="kazerneSelect">
+            <option value="">— Alle defensielocaties —</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Resultatenlijst -->
+      <section class="results-section" id="resultsSection">
+        <div class="results-header">
+          <span id="resultsCount">0 resultaten</span>
+        </div>
+        <ul class="results-list" id="resultsList"></ul>
+      </section>
+
+      <!-- Geselecteerd gebouw details -->
+      <section class="detail-panel hidden" id="detailPanel">
+        <button class="back-btn" id="backToResultsBtn">← Terug naar resultaten</button>
+
+        <div class="detail-card">
+          <span class="badge" id="detailKazerne"></span>
+          <h2 id="detailTitle"></h2>
+          <p class="detail-meta" id="detailMeta"></p>
+
+          <div class="gate-selector-wrap hidden" id="gateSelectorWrap">
+            <label for="gateSelect">Kies poort / ingang:</label>
+            <select id="gateSelect"></select>
+          </div>
+
+          <div class="route-summary" id="routeSummary">
+            <div class="route-stat">
+              <span class="stat-label">Afstand vanaf poort</span>
+              <span class="stat-value" id="routeDist">—</span>
+            </div>
+            <div class="route-stat">
+              <span class="stat-label">Lopen / Rijden</span>
+              <span class="stat-value" id="routeTime">—</span>
+            </div>
+          </div>
+
+          <div class="fallback-notice hidden" id="fallbackNotice">
+            Geen verbonden interne weg gevonden in OSM; directe lijn weergegeven.
+          </div>
+
+          <div class="coords-box" id="coordsBox"></div>
+
+          <div class="action-buttons">
+            <a id="btnGmapsViaGate" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              Navigeer via poort naar gebouw (Google Maps)
+            </a>
+            <a id="btnGmapsGateOnly" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+              Alleen naar de poort (Google Maps)
+            </a>
+            <button id="btnGps" class="btn btn-outline">
+              📍 Mijn locatie (Live GPS)
+            </button>
+            <button id="btnPrint" class="btn btn-outline">
+              🖨️ Print / Opslaan als PDF
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="sidebar-footer">
+        Uitsluitend publieke <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>-data. Geen cookies of trackers.
+      </footer>
+    </aside>
+
+    <!-- Print-only Header & Info -->
+    <div class="print-header" id="printHeader">
+      <h1 id="printTitle">KazNav — Routekaart</h1>
+      <div class="print-info" id="printInfo"></div>
+    </div>
+
+    <!-- Kaart -->
+    <main class="map-container">
+      <div id="map"></div>
+      <button id="mobileToggleBtn" class="mobile-toggle-btn hidden" aria-label="Toon lijst">
+        ☰ Zoeken / Lijst
+      </button>
+    </main>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="./router.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
