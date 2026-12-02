@@ -59,6 +59,9 @@
 
       populateKazerneSelect();
       renderResults(indexItems.slice(0, 100));
+      if (window.innerWidth <= 768) {
+        resultsSection.classList.add("hidden");
+      }
     } catch (err) {
       console.error("Fout bij laden index.json:", err);
       dataStatusEl.textContent = "Kon OSM-data niet laden.";
@@ -187,11 +190,6 @@
       detailMeta.textContent = metaParts.join(" • ") || "OpenStreetMap-gebouw";
 
       drawBuildingOnSite();
-
-      if (window.innerWidth <= 768) {
-        sidebar.classList.add("collapsed");
-        setTimeout(() => map.invalidateSize(), 150);
-      }
     } catch (err) {
       console.error(err);
       alert("Kon locatiegegevens niet laden.");
@@ -317,10 +315,30 @@
   }
 
   // Event Listeners
-  searchInput.addEventListener("input", filterResults);
+  searchInput.addEventListener("focus", () => {
+    detailPanel.classList.add("hidden");
+    resultsSection.classList.remove("hidden");
+  });
+
+  searchInput.addEventListener("input", () => {
+    detailPanel.classList.add("hidden");
+    resultsSection.classList.remove("hidden");
+    filterResults();
+  });
+
   kazerneSelect.addEventListener("change", () => {
     filterResults();
     showSiteOnMap(kazerneSelect.value);
+    if (window.innerWidth <= 768) {
+      detailPanel.classList.add("hidden");
+      resultsSection.classList.add("hidden");
+    }
+  });
+
+  map.on("click", () => {
+    if (window.innerWidth <= 768) {
+      resultsSection.classList.add("hidden");
+    }
   });
 
   clearSearchBtn.addEventListener("click", () => {
