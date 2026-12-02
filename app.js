@@ -114,16 +114,18 @@
       if (activeTerms.length > 0) {
         const refLow = (item.ref || "").toLowerCase();
         const hnrLow = (item.huisnummer || "").toLowerCase();
+        const noDashHnr = hnrLow.replace(/-/g, "");
         const shortHnrLow = hnrLow.includes("-") ? hnrLow.split("-").slice(1).join("-") : hnrLow;
         const nameLow = (item.gebouw_naam || "").toLowerCase();
         const kazLow = `${item.kazerne || ""} ${item.plaats || ""}`.toLowerCase();
-        const haystack = `${kazLow} ${refLow} ${nameLow} ${hnrLow}`;
+        const haystack = `${kazLow} ${refLow} ${nameLow} ${hnrLow} ${noDashHnr}`;
 
         const allMatch = activeTerms.every((t) => haystack.includes(t));
         if (!allMatch) continue;
 
         for (const t of activeTerms) {
-          if (refLow === t || shortHnrLow === t || hnrLow === t) score += 100;
+          if (refLow === t || shortHnrLow === t || hnrLow === t || noDashHnr === t) score += 100;
+          else if (noDashHnr.endsWith(t) && t.length >= 2) score += 80;
           else if (refLow.startsWith(t) || shortHnrLow.startsWith(t)) score += 40;
           else if (kazLow.includes(t)) score += 20;
           else score += 10;
