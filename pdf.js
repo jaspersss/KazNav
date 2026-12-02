@@ -391,7 +391,7 @@
     const boxY = 44;
     const boxW = 180;
     const boxH = 220;
-    drawRect(cmds, boxX, boxY, boxW, boxH, [0.97, 0.98, 0.99], [0.75, 0.8, 0.85], 0.3);
+    drawRect(cmds, boxX, boxY, boxW, boxH, [0.949, 0.937, 0.914], [0.75, 0.75, 0.75], 0.3);
 
     // Compute bounds from site.poly (or building)
     const pts = (site.poly && site.poly.length >= 3) ? site.poly : [[building.lat, building.lon]];
@@ -425,9 +425,9 @@
     cmds.push("q");
     cmds.push(`${mm(boxX)} ${(currentPageH_Pt - (boxY + boxH) * MM_TO_PT).toFixed(3)} ${mm(boxW)} ${mm(boxH)} re W n`);
 
-    // 1. Site contour (fris groen)
+    // 1. Site contour (OpenStreetMap landuse=military zachtroze)
     if (site.poly && site.poly.length >= 3) {
-      cmds.push("0.88 0.94 0.88 rg 0.118 0.227 0.184 RG 0.6 w");
+      cmds.push("0.961 0.894 0.886 rg 0.33 0.33 0.33 RG 0.7 w");
       site.poly.forEach(([lat, lon], i) => {
         const [x, y] = proj(lat, lon);
         cmds.push(`${mm(x)} ${yTop(y)} ${i === 0 ? "m" : "l"}`);
@@ -435,9 +435,9 @@
       cmds.push("h B");
     }
 
-    // 2. Internal roads (duidelijke wegen met subtiele rand)
+    // 2. Internal roads (OSM witte wegen met grijze rand)
     if (site.roads && site.roads.nodes && site.roads.edges) {
-      cmds.push("0.65 0.68 0.72 RG 1.4 w 1 J");
+      cmds.push("0.73 0.73 0.73 RG 1.4 w 1 J");
       for (const [u, v] of site.roads.edges) {
         const nu = site.roads.nodes[u];
         const nv = site.roads.nodes[v];
@@ -446,7 +446,7 @@
         const [x2, y2] = proj(nv[0], nv[1]);
         cmds.push(`${mm(x1)} ${yTop(y1)} m ${mm(x2)} ${yTop(y2)} l S`);
       }
-      cmds.push("0.98 0.98 0.98 RG 0.8 w 1 J");
+      cmds.push("1 1 1 RG 0.85 w 1 J");
       for (const [u, v] of site.roads.edges) {
         const nu = site.roads.nodes[u];
         const nv = site.roads.nodes[v];
@@ -457,12 +457,12 @@
       }
     }
 
-    // 3. All buildings (warme steenkleur, geselecteerd gebouw in oranje/goud) + gebouwnummers
+    // 3. All buildings (OSM #d9d0c9 met #a3978e rand, geselecteerd gebouw in oranje/goud) + gebouwnummers
     if (site.buildings) {
       for (const b of site.buildings) {
         if (!b.poly || b.poly.length < 3) continue;
         const isSel = b.id === building.id;
-        cmds.push(isSel ? "0.98 0.80 0.08 rg 0.92 0.35 0.05 RG 1.1 w" : "0.85 0.82 0.78 rg 0.55 0.52 0.48 RG 0.35 w");
+        cmds.push(isSel ? "0.98 0.80 0.08 rg 0.92 0.35 0.05 RG 1.1 w" : "0.851 0.816 0.788 rg 0.639 0.592 0.557 RG 0.35 w");
         b.poly.forEach(([lat, lon], i) => {
           const [x, y] = proj(lat, lon);
           cmds.push(`${mm(x)} ${yTop(y)} ${i === 0 ? "m" : "l"}`);
