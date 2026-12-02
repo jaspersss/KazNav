@@ -31,6 +31,14 @@
   const coordsBox = document.getElementById("coordsBox");
   const btnGmapsBuilding = document.getElementById("btnGmapsBuilding");
   const btnPrint = document.getElementById("btnPrint");
+  const btnInvite = document.getElementById("btnInvite");
+  const inviteModal = document.getElementById("inviteModal");
+  const invDateTime = document.getElementById("invDateTime");
+  const invWhere = document.getElementById("invWhere");
+  const invNotes = document.getElementById("invNotes");
+  const invLogo = document.getElementById("invLogo");
+  const invCancelBtn = document.getElementById("invCancelBtn");
+  const invDownloadBtn = document.getElementById("invDownloadBtn");
   const printTitle = document.getElementById("printTitle");
   const printInfo = document.getElementById("printInfo");
   const sidebar = document.getElementById("sidebar");
@@ -376,6 +384,47 @@
       huisnummer: currentBuilding.housenumber,
     });
     window.downloadKazNavPdf(currentSite, currentBuilding, bLabel);
+  });
+
+  btnInvite.addEventListener("click", () => {
+    if (!currentSite || !currentBuilding) return;
+    inviteModal.classList.remove("hidden");
+  });
+
+  invCancelBtn.addEventListener("click", () => {
+    inviteModal.classList.add("hidden");
+  });
+
+  inviteModal.addEventListener("click", (e) => {
+    if (e.target === inviteModal) inviteModal.classList.add("hidden");
+  });
+
+  invDownloadBtn.addEventListener("click", async () => {
+    if (!currentSite || !currentBuilding) return;
+    const bLabel = formatBuildingTitle({
+      id: currentBuilding.id,
+      ref: currentBuilding.ref,
+      gebouw_naam: currentBuilding.name,
+      huisnummer: currentBuilding.housenumber,
+    });
+
+    let logoDataUrl = null;
+    if (invLogo.files && invLogo.files[0]) {
+      logoDataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(invLogo.files[0]);
+      });
+    }
+
+    await window.downloadKazNavPdf(currentSite, currentBuilding, bLabel, {
+      dateTime: invDateTime.value.trim(),
+      where: invWhere.value.trim(),
+      notes: invNotes.value.trim(),
+      logoDataUrl,
+    });
+    inviteModal.classList.add("hidden");
   });
 
   mobileToggleBtn.addEventListener("click", () => {
