@@ -574,10 +574,10 @@
       ctx.save();
       ctx.translate(canvasW / 2, canvasH / 2);
       ctx.rotate(-Math.PI / 5);
-      ctx.font = "900 340px Helvetica, Arial, sans-serif";
+      ctx.font = "900 540px Helvetica, Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(30, 80, 40, 0.28)";
+      ctx.fillStyle = "#1e5028";
       ctx.fillText("ARMY", 0, 0);
       ctx.restore();
     }
