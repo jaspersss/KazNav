@@ -198,9 +198,27 @@
     }
   }
 
-  function drawBuildingOnSite() {
-    if (!currentSite || !currentBuilding) return;
+  async function showSiteOnMap(slug) {
+    if (!slug) {
+      siteLayer.clearLayers();
+      sitePolygonLayer = null;
+      return;
+    }
+    try {
+      const site = await loadSite(slug);
+      currentSite = site;
+      currentBuilding = null;
+      drawSiteBuildings(null);
+      if (sitePolygonLayer) {
+        map.fitBounds(sitePolygonLayer.getBounds().pad(0.08));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
+  function drawSiteBuildings(selectedBuildingId) {
+    if (!currentSite) return;
     siteLayer.clearLayers();
     sitePolygonLayer = null;
 
@@ -215,15 +233,38 @@
       }).addTo(siteLayer);
     }
 
-    // 2. Selected building polygon
-    if (currentBuilding.poly && currentBuilding.poly.length >= 3) {
-      L.polygon(currentBuilding.poly, {
-        color: "#ea580c",
-        weight: 3,
-        fillColor: "#facc15",
-        fillOpacity: 0.65,
-      }).addTo(siteLayer);
+    // 2. Alle gebouwen klikbaar op de kaart
+    if (currentSite.buildings) {
+      for (const b of currentSite.buildings) {
+        if (!b.poly || b.poly.length < 3) continue;
+        const isSel = b.id === selectedBuildingId;
+        const poly = L.polygon(b.poly, {
+          color: isSel ? "#ea580c" : "#64748b",
+          weight: isSel ? 3 : 1,
+          fillColor: isSel ? "#facc15" : "#94a3b8",
+          fillOpacity: isSel ? 0.65 : 0.35,
+        }).addTo(siteLayer);
+
+        poly.on("click", () => {
+          selectBuilding({
+            id: b.id,
+            kazerne: currentSite.name,
+            slug: currentSite.slug,
+            gebouw_naam: b.name || "",
+            ref: b.ref || "",
+            huisnummer: b.housenumber || "",
+            lat: b.lat,
+            lon: b.lon,
+          });
+        });
+      }
     }
+  }
+
+  function drawBuildingOnSite() {
+    if (!currentSite || !currentBuilding) return;
+
+    drawSiteBuildings(currentBuilding.id);
 
     // 3. Building marker
     const bLabel = formatBuildingTitle({
@@ -232,7 +273,7 @@
       gebouw_naam: currentBuilding.name,
       huisnummer: currentBuilding.housenumber,
     });
-    const bMarker = L.circleMarker([currentBuilding.lat, currentBuilding.lon], {
+    L.circleMarker([currentBuilding.lat, currentBuilding.lon], {
       radius: 9,
       color: "#9a3412",
       weight: 2,
@@ -258,9 +299,6 @@
 
     // Zoom to building on screen
     map.setView([currentBuilding.lat, currentBuilding.lon], 17);
-    if (bMarker && !sitePolygonLayer) {
-      map.setView([currentBuilding.lat, currentBuilding.lon], 17);
-    }
   }
 
   function fitWholeSiteForPrint() {
@@ -280,7 +318,10 @@
 
   // Event Listeners
   searchInput.addEventListener("input", filterResults);
-  kazerneSelect.addEventListener("change", filterResults);
+  kazerneSelect.addEventListener("change", () => {
+    filterResults();
+    showSiteOnMap(kazerneSelect.value);
+  });
 
   clearSearchBtn.addEventListener("click", () => {
     searchInput.value = "";
