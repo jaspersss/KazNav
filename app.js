@@ -14,9 +14,6 @@
   }).addTo(map);
 
   const siteLayer = L.layerGroup().addTo(map);
-  const gpsLayer = L.layerGroup().addTo(map);
-
-  let gpsWatchId = null;
 
   // DOM Elements
   const dataStatusEl = document.getElementById("dataStatus");
@@ -33,7 +30,6 @@
   const detailMeta = document.getElementById("detailMeta");
   const coordsBox = document.getElementById("coordsBox");
   const btnGmapsBuilding = document.getElementById("btnGmapsBuilding");
-  const btnGps = document.getElementById("btnGps");
   const btnPrint = document.getElementById("btnPrint");
   const printTitle = document.getElementById("printTitle");
   const printInfo = document.getElementById("printInfo");
@@ -295,8 +291,11 @@
       <strong>GPS:</strong> ${currentBuilding.lat.toFixed(5)}, ${currentBuilding.lon.toFixed(5)}
     `;
 
-    // Zoom to building on screen
-    map.setView([currentBuilding.lat, currentBuilding.lon], 17);
+    // Zoom to building on screen (shifted up on mobile so it sits between search bar and bottom sheet)
+    map.setView([currentBuilding.lat, currentBuilding.lon], 17, { animate: false });
+    if (window.innerWidth <= 768) {
+      map.panBy([0, 95], { animate: false });
+    }
   }
 
   function fitWholeSiteForPrint() {
@@ -350,51 +349,6 @@
   backToResultsBtn.addEventListener("click", () => {
     detailPanel.classList.add("hidden");
     resultsSection.classList.remove("hidden");
-  });
-
-  btnGps.addEventListener("click", () => {
-    if (!navigator.geolocation) {
-      alert("GPS-locatie wordt niet ondersteund door deze browser.");
-      return;
-    }
-
-    if (gpsWatchId !== null) {
-      navigator.geolocation.clearWatch(gpsWatchId);
-      gpsWatchId = null;
-      gpsLayer.clearLayers();
-      btnGps.classList.remove("active");
-      btnGps.textContent = "📍 Mijn locatie (Live GPS)";
-      return;
-    }
-
-    btnGps.classList.add("active");
-    btnGps.textContent = "📍 GPS actief (klik om te stoppen)";
-
-    gpsWatchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        gpsLayer.clearLayers();
-        L.circle([latitude, longitude], {
-          radius: accuracy,
-          color: "#2563eb",
-          fillColor: "#3b82f6",
-          fillOpacity: 0.15,
-          weight: 1,
-        }).addTo(gpsLayer);
-        L.circleMarker([latitude, longitude], {
-          radius: 7,
-          color: "#ffffff",
-          weight: 2,
-          fillColor: "#2563eb",
-          fillOpacity: 1,
-        }).addTo(gpsLayer);
-      },
-      (err) => {
-        console.warn("GPS fout:", err);
-        alert("Kon GPS-locatie niet ophalen: " + err.message);
-      },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-    );
   });
 
   btnPrint.addEventListener("click", () => {
