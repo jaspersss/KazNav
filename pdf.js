@@ -566,10 +566,10 @@
       }
     }
 
-    // Easter egg: op Nieuwe Haven schuin "ARMY" in grote groene letters over de kaart
+    // Easter egg: op Koninklijk Instituut voor de Marine schuin "ARMY" in grote groene letters over de kaart
     if (
-      (site.name && site.name.toLowerCase().includes("nieuwe haven")) ||
-      (site.slug && site.slug.toLowerCase().includes("nieuwe-haven"))
+      (site.name && site.name.toLowerCase().includes("koninklijk instituut voor de marine")) ||
+      (site.slug && site.slug.toLowerCase().includes("koninklijk-instituut-voor-de-marine"))
     ) {
       ctx.save();
       ctx.translate(canvasW / 2, canvasH / 2);
