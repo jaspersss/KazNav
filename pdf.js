@@ -386,37 +386,61 @@
       [0.85, 0.92, 0.88]
     );
 
+    const I18N = {
+      nl: {
+        date: "Datum & tijd",
+        where: "Locatie in gebouw",
+        std: "Instructie: Geldig legitimatiebewijs meenemen, melden bij de wacht.",
+        footer: "Kaart: © OpenStreetMap-bijdragers  |  Oranje = Geselecteerd gebouw",
+      },
+      en: {
+        date: "Date & time",
+        where: "Location in building",
+        std: "Instruction: Bring a valid ID, report to the guardhouse.",
+        footer: "Map: © OpenStreetMap contributors  |  Orange = Selected building",
+      },
+      de: {
+        date: "Datum & Uhrzeit",
+        where: "Ort im Gebäude",
+        std: "Anweisung: Gültigen Ausweis mitbringen, bei der Wache melden.",
+        footer: "Karte: © OpenStreetMap-Mitwirkende  |  Orange = Ausgewähltes Gebäude",
+      },
+    };
+    const lang = (invite && invite.lang && I18N[invite.lang]) ? invite.lang : "nl";
+    const t = I18N[lang];
+
     let boxY = 44;
     let boxH = 220;
 
     if (invite) {
-      // Uitnodigingsblok onder de header
-      drawRect(cmds, 15, 41, 180, 32, [0.96, 0.97, 0.98], [0.82, 0.85, 0.88], 0.3);
+      let lines = [];
+      if (invite.customText && invite.customText.trim()) {
+        lines = invite.customText.trim().split(/\r?\n/).slice(0, 6);
+      } else {
+        if (invite.dateTime) lines.push(`${t.date}: ${invite.dateTime}`);
+        if (invite.where) lines.push(`${t.where}: ${invite.where}`);
+        lines.push(t.std);
+        if (invite.notes) lines.push(invite.notes.replace(/\s+/g, " ").slice(0, 95));
+      }
+
+      const blockH = Math.max(20, lines.length * 5.8 + 8);
+      drawRect(cmds, 15, 41, 180, blockH, [0.96, 0.97, 0.98], [0.82, 0.85, 0.88], 0.3);
       let iy = 47;
-      if (invite.dateTime) {
-        drawText(cmds, "F2", 9.5, 20, iy, `Datum & tijd: ${invite.dateTime}`, "left", [0.1, 0.15, 0.2]);
-        iy += 6;
-      }
-      if (invite.where) {
-        drawText(cmds, "F2", 9.5, 20, iy, `Locatie in gebouw: ${invite.where}`, "left", [0.1, 0.15, 0.2]);
-        iy += 6;
-      }
-      const stdText = "Instructie: Geldig legitimatiebewijs meenemen, melden bij de wacht.";
-      drawText(cmds, "F1", 9, 20, iy, stdText, "left", [0.2, 0.25, 0.3]);
-      if (invite.notes) {
-        iy += 5.5;
-        drawText(cmds, "F1", 9, 20, iy, invite.notes.replace(/\s+/g, " ").slice(0, 95), "left", [0.2, 0.25, 0.3]);
-      }
-      boxY = 77;
-      boxH = 187;
+      lines.forEach((line, idx) => {
+        const isBold = !invite.customText && idx < 2 && (invite.dateTime || invite.where);
+        drawText(cmds, isBold ? "F2" : "F1", 9, 20, iy, line.slice(0, 98), "left", [0.12, 0.16, 0.22]);
+        iy += 5.8;
+      });
+      boxY = 41 + blockH + 4;
+      boxH = Math.max(120, 264 - boxY);
     }
 
     const boxX = 15;
     const boxW = 180;
 
-    // Render echte OpenStreetMap tiles + overlay op een high-res canvas
+    // Render echte OpenStreetMap tiles + overlay op een high-res canvas met exacte box-verhouding
     const canvasW = 1620;
-    const canvasH = 1980;
+    const canvasH = Math.round(canvasW * (boxH / boxW));
     const canvas = document.createElement("canvas");
     canvas.width = canvasW;
     canvas.height = canvasH;
@@ -552,7 +576,7 @@
     drawRect(cmds, boxX, boxY, boxW, boxH, null, [0.7, 0.75, 0.8], 0.3);
 
     // Footer
-    drawText(cmds, "F1", 8, 15, 278, "Kaart: © OpenStreetMap-bijdragers  |  Oranje = Geselecteerd gebouw", "left", [0.35, 0.4, 0.45]);
+    drawText(cmds, "F1", 8, 15, 278, t.footer, "left", [0.35, 0.4, 0.45]);
     drawText(cmds, "F1", 8, 195, 285, "https://KazNav.jasperneeleman.nl", "right", [0.45, 0.5, 0.55]);
 
     // Optioneel eigen logo rechtsboven in header

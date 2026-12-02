@@ -133,6 +133,14 @@
       <h3 id="inviteModalTitle">Uitnodiging maken (PDF)</h3>
       <p class="modal-sub">Alles blijft 100% lokaal op je apparaat.</p>
 
+      <label class="modal-label">Taal / Language / Sprache
+        <select id="invLang">
+          <option value="nl">Nederlands</option>
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+
       <label class="modal-label">Datum &amp; tijd
         <input type="text" id="invDateTime" placeholder="bijv. woensdag 10 dec, 09:30" />
       </label>
@@ -143,6 +151,14 @@
 
       <label class="modal-label">Extra instructies (optioneel)
         <textarea id="invNotes" rows="2" placeholder="Standaard: Geldig legitimatiebewijs meenemen, melden bij de wacht."></textarea>
+      </label>
+
+      <button id="invEditFullBtn" class="btn btn-outline" type="button" style="font-size:0.8rem;padding:6px 10px;">
+        Tekst volledig aanpassen
+      </button>
+
+      <label id="invCustomWrap" class="modal-label hidden">Volledige tekst (integraal aanpasbaar)
+        <textarea id="invCustomText" rows="5"></textarea>
       </label>
 
       <label class="modal-label">Eigen logo (optioneel, PNG/JPG)
@@ -162,7 +178,7 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="./pdf.js?v=16"></script>
-  <script src="./app.js?v=16"></script>
+  <script src="./pdf.js?v=17"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 </html>
