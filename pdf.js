@@ -425,9 +425,9 @@
     cmds.push("q");
     cmds.push(`${mm(boxX)} ${(currentPageH_Pt - (boxY + boxH) * MM_TO_PT).toFixed(3)} ${mm(boxW)} ${mm(boxH)} re W n`);
 
-    // 1. Site contour
+    // 1. Site contour (fris groen)
     if (site.poly && site.poly.length >= 3) {
-      cmds.push("0.92 0.95 0.93 rg 0.118 0.227 0.184 RG 0.5 w");
+      cmds.push("0.88 0.94 0.88 rg 0.118 0.227 0.184 RG 0.6 w");
       site.poly.forEach(([lat, lon], i) => {
         const [x, y] = proj(lat, lon);
         cmds.push(`${mm(x)} ${yTop(y)} ${i === 0 ? "m" : "l"}`);
@@ -435,9 +435,9 @@
       cmds.push("h B");
     }
 
-    // 2. Internal roads
+    // 2. Internal roads (witte/warme wegen met subtiele rand)
     if (site.roads && site.roads.nodes && site.roads.edges) {
-      cmds.push("0.72 0.75 0.78 RG 0.4 w");
+      cmds.push("0.55 0.58 0.62 RG 0.5 w");
       for (const [u, v] of site.roads.edges) {
         const nu = site.roads.nodes[u];
         const nv = site.roads.nodes[v];
@@ -448,12 +448,12 @@
       }
     }
 
-    // 3. All buildings (light grey)
+    // 3. All buildings (warme steenkleur, geselecteerd gebouw in oranje/goud)
     if (site.buildings) {
       for (const b of site.buildings) {
         if (!b.poly || b.poly.length < 3) continue;
         const isSel = b.id === building.id;
-        cmds.push(isSel ? "0.98 0.80 0.08 rg 0.92 0.35 0.05 RG 0.8 w" : "0.84 0.86 0.88 rg 0.65 0.68 0.72 RG 0.25 w");
+        cmds.push(isSel ? "0.98 0.80 0.08 rg 0.92 0.35 0.05 RG 1.0 w" : "0.85 0.82 0.78 rg 0.60 0.57 0.53 RG 0.3 w");
         b.poly.forEach(([lat, lon], i) => {
           const [x, y] = proj(lat, lon);
           cmds.push(`${mm(x)} ${yTop(y)} ${i === 0 ? "m" : "l"}`);
@@ -462,24 +462,10 @@
       }
     }
 
-    // 4. Gates (green dots)
-    if (site.gates) {
-      for (const g of site.gates) {
-        const [gx, gy] = proj(g.lat, g.lon);
-        drawRect(cmds, gx - 1.2, gy - 1.2, 2.4, 2.4, [0.13, 0.77, 0.37], [0.1, 0.4, 0.2], 0.3);
-      }
-    }
-
-    // 5. Selected building marker & label
-    const [bx, by] = proj(building.lat, building.lon);
-    drawRect(cmds, bx - 1.8, by - 1.8, 3.6, 3.6, [0.92, 0.35, 0.05], [1, 1, 1], 0.4);
-    drawRect(cmds, bx + 2.5, by - 3.5, Math.max(24, label.length * 2.1 + 4), 6.5, [1, 1, 1], [0.92, 0.35, 0.05], 0.3);
-    drawText(cmds, "F2", 9, bx + 4.5, by + 1.0, label, "left", [0.6, 0.2, 0.05]);
-
     cmds.push("Q");
 
     // Footer
-    drawText(cmds, "F1", 8, 15, 278, "Legenda: Oranje = Geselecteerd gebouw  |  Groen = Poort/Ingang  |  Grijs = Gebouwen & wegen (OSM)", "left", [0.35, 0.4, 0.45]);
+    drawText(cmds, "F1", 8, 15, 278, "Legenda: Oranje = Geselecteerd gebouw  |  Groen = Kazerneterrein (OpenStreetMap)", "left", [0.35, 0.4, 0.45]);
     drawText(cmds, "F1", 8, 195, 285, "https://jaspersss.github.io/KazNav/", "right", [0.45, 0.5, 0.55]);
 
     const stream = cmds.join("\n");
