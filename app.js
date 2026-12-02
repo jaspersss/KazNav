@@ -94,33 +94,47 @@
     return parts.join(" — ");
   }
 
+  const STOP_WORDS = new Set(["gebouw", "in", "op", "bij", "te", "de", "het", "van", "naar"]);
+
   function filterResults() {
     const q = searchInput.value.trim().toLowerCase();
     const selectedSlug = kazerneSelect.value;
 
     clearSearchBtn.classList.toggle("hidden", q.length === 0);
 
-    const terms = q.split(/\s+/).filter(Boolean);
+    const rawTerms = q.split(/\s+/).filter(Boolean);
+    const terms = rawTerms.filter((t) => !STOP_WORDS.has(t));
+    const activeTerms = terms.length > 0 ? terms : rawTerms;
     const matches = [];
 
     for (const item of indexItems) {
       if (selectedSlug && item.slug !== selectedSlug) continue;
-      if (terms.length > 0) {
-        const haystack = `${item.kazerne} ${item.ref} ${item.gebouw_naam} ${item.huisnummer}`.toLowerCase();
-        const allMatch = terms.every((t) => haystack.includes(t));
+      let score = (item.ref || item.gebouw_naam || item.huisnummer) ? 10 : 0;
+
+      if (activeTerms.length > 0) {
+        const refLow = (item.ref || "").toLowerCase();
+        const hnrLow = (item.huisnummer || "").toLowerCase();
+        const shortHnrLow = hnrLow.includes("-") ? hnrLow.split("-").slice(1).join("-") : hnrLow;
+        const nameLow = (item.gebouw_naam || "").toLowerCase();
+        const kazLow = `${item.kazerne || ""} ${item.plaats || ""}`.toLowerCase();
+        const haystack = `${kazLow} ${refLow} ${nameLow} ${hnrLow}`;
+
+        const allMatch = activeTerms.every((t) => haystack.includes(t));
         if (!allMatch) continue;
+
+        for (const t of activeTerms) {
+          if (refLow === t || shortHnrLow === t || hnrLow === t) score += 100;
+          else if (refLow.startsWith(t) || shortHnrLow.startsWith(t)) score += 40;
+          else if (kazLow.includes(t)) score += 20;
+          else score += 10;
+        }
       }
-      matches.push(item);
-      if (matches.length >= 150) break;
+
+      matches.push({ item, score });
     }
 
-    matches.sort((a, b) => {
-      const aHas = (a.ref || a.gebouw_naam || a.huisnummer) ? 0 : 1;
-      const bHas = (b.ref || b.gebouw_naam || b.huisnummer) ? 0 : 1;
-      return aHas - bHas;
-    });
-
-    renderResults(matches);
+    matches.sort((a, b) => b.score - a.score);
+    renderResults(matches.slice(0, 150).map((m) => m.item));
   }
 
   function renderResults(items) {
