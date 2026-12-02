@@ -201,6 +201,7 @@ def fetch_site_details(site: dict) -> dict:
     [out:json][timeout:60];
     (
       way["building"]({bbox_str});
+      relation["building"]({bbox_str});
       node["addr:housenumber"]({bbox_str});
       node["barrier"~"^(gate|lift_gate)$"]({bbox_str});
       node["entrance"~"^(main|yes)$"]({bbox_str});
@@ -215,6 +216,7 @@ def fetch_site_details(site: dict) -> dict:
 
     nodes_map = {}
     ways = []
+    relations = []
     gate_nodes = []
     addr_nodes = []
     cities = []
@@ -244,6 +246,8 @@ def fetch_site_details(site: dict) -> dict:
                 cities.append(tags.get("addr:city").strip())
         elif etype == "way":
             ways.append(el)
+        elif etype == "relation":
+            relations.append(el)
 
     site_poly = site["poly"]
     buildings = []
@@ -307,6 +311,50 @@ def fetch_site_details(site: dict) -> dict:
                 if dist > 0:
                     road_edges.append([u_idx, v_idx, dist])
                     highway_coords.append((u_pt, v_pt))
+
+    ways_by_id = {w["id"]: w for w in ways}
+    for rel in relations:
+        tags = rel.get("tags", {})
+        if "building" not in tags:
+            continue
+        outer_coords = []
+        for m in rel.get("members", []):
+            if m.get("type") == "way" and m.get("role", "outer") in ("outer", ""):
+                w = ways_by_id.get(m.get("ref"))
+                if w:
+                    pts = [list(nodes_map[nid]) for nid in w.get("nodes", []) if nid in nodes_map]
+                    if pts:
+                        outer_coords.extend(pts)
+        if len(outer_coords) < 3:
+            continue
+        clat, clon = polygon_centroid(outer_coords)
+        if point_in_polygon(clat, clon, site_poly) or any(point_in_polygon(p[0], p[1], site_poly) for p in outer_coords):
+            b_name = tags.get("name", "").strip()
+            b_ref = tags.get("ref", "").strip()
+            b_hnr = tags.get("addr:housenumber", "").strip()
+            b_street = tags.get("addr:street", "").strip()
+            b_desc = tags.get("description", "").strip()
+            if not b_hnr or not b_ref:
+                for an in addr_nodes:
+                    if point_in_polygon(an["lat"], an["lon"], outer_coords):
+                        if not b_hnr and an["housenumber"]:
+                            b_hnr = an["housenumber"]
+                        if not b_street and an["street"]:
+                            b_street = an["street"]
+                        if not b_ref and an["ref"]:
+                            b_ref = an["ref"]
+                        break
+            buildings.append({
+                "id": f"r{rel['id']}",
+                "name": b_name,
+                "ref": b_ref,
+                "housenumber": b_hnr,
+                "street": b_street,
+                "description": b_desc,
+                "lat": clat,
+                "lon": clon,
+                "poly": outer_coords,
+            })
 
     # Filter gates to those inside or near the site polygon (~80m)
     # Using bbox + slight margin as fast pre-filter, or point-in-polygon
