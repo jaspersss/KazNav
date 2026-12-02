@@ -305,6 +305,19 @@ html, body {
   transition: background 0.15s, border-color 0.15s;
 }
 
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
 .btn-primary {
   background: var(--primary);
   color: #ffffff;
@@ -469,7 +482,20 @@ html, body {
     gap: 8px;
   }
 
-  .action-buttons .btn-primary {
+  .action-buttons .btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.btn-primary {
     grid-column: 1 / -1;
   }
 }
