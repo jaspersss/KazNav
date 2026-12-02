@@ -33,9 +33,13 @@
   const btnPrint = document.getElementById("btnPrint");
   const btnInvite = document.getElementById("btnInvite");
   const inviteModal = document.getElementById("inviteModal");
+  const invLang = document.getElementById("invLang");
   const invDateTime = document.getElementById("invDateTime");
   const invWhere = document.getElementById("invWhere");
   const invNotes = document.getElementById("invNotes");
+  const invEditFullBtn = document.getElementById("invEditFullBtn");
+  const invCustomWrap = document.getElementById("invCustomWrap");
+  const invCustomText = document.getElementById("invCustomText");
   const invLogo = document.getElementById("invLogo");
   const invCancelBtn = document.getElementById("invCancelBtn");
   const invDownloadBtn = document.getElementById("invDownloadBtn");
@@ -388,7 +392,25 @@
 
   btnInvite.addEventListener("click", () => {
     if (!currentSite || !currentBuilding) return;
+    invCustomWrap.classList.add("hidden");
+    invCustomText.value = "";
     inviteModal.classList.remove("hidden");
+  });
+
+  invEditFullBtn.addEventListener("click", () => {
+    const lang = invLang.value || "nl";
+    const labels = {
+      nl: ["Datum & tijd", "Locatie in gebouw", "Instructie: Geldig legitimatiebewijs meenemen, melden bij de wacht."],
+      en: ["Date & time", "Location in building", "Instruction: Bring a valid ID, report to the guardhouse."],
+      de: ["Datum & Uhrzeit", "Ort im Gebäude", "Anweisung: Gültigen Ausweis mitbringen, bei der Wache melden."],
+    }[lang];
+    const lines = [];
+    if (invDateTime.value.trim()) lines.push(`${labels[0]}: ${invDateTime.value.trim()}`);
+    if (invWhere.value.trim()) lines.push(`${labels[1]}: ${invWhere.value.trim()}`);
+    lines.push(labels[2]);
+    if (invNotes.value.trim()) lines.push(invNotes.value.trim());
+    invCustomText.value = lines.join("\n");
+    invCustomWrap.classList.remove("hidden");
   });
 
   invCancelBtn.addEventListener("click", () => {
@@ -419,9 +441,11 @@
     }
 
     await window.downloadKazNavPdf(currentSite, currentBuilding, bLabel, {
+      lang: invLang.value || "nl",
       dateTime: invDateTime.value.trim(),
       where: invWhere.value.trim(),
       notes: invNotes.value.trim(),
+      customText: invCustomWrap.classList.contains("hidden") ? "" : invCustomText.value,
       logoDataUrl,
     });
     inviteModal.classList.add("hidden");
