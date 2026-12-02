@@ -339,23 +339,14 @@
   });
 
   btnPrint.addEventListener("click", () => {
-    document.body.classList.add("print-mode");
-    setTimeout(() => {
-      fitWholeSiteForPrint();
-      setTimeout(() => {
-        window.print();
-      }, 300);
-    }, 150);
-  });
-
-  window.addEventListener("afterprint", () => {
-    document.body.classList.remove("print-mode");
-    setTimeout(() => {
-      map.invalidateSize({ animate: false });
-      if (currentBuilding) {
-        map.setView([currentBuilding.lat, currentBuilding.lon], 17, { animate: false });
-      }
-    }, 100);
+    if (!currentSite || !currentBuilding) return;
+    const bLabel = formatBuildingTitle({
+      id: currentBuilding.id,
+      ref: currentBuilding.ref,
+      gebouw_naam: currentBuilding.name,
+      huisnummer: currentBuilding.housenumber,
+    });
+    window.downloadKazNavPdf(currentSite, currentBuilding, bLabel);
   });
 
   mobileToggleBtn.addEventListener("click", () => {
