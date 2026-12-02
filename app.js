@@ -264,12 +264,18 @@
   }
 
   function fitWholeSiteForPrint() {
-    map.invalidateSize();
+    map.invalidateSize({ animate: false });
     if (sitePolygonLayer) {
       map.fitBounds(sitePolygonLayer.getBounds().pad(0.08), { animate: false });
     } else if (currentBuilding) {
       map.setView([currentBuilding.lat, currentBuilding.lon], 16, { animate: false });
     }
+    setTimeout(() => {
+      map.invalidateSize({ animate: false });
+      if (sitePolygonLayer) {
+        map.fitBounds(sitePolygonLayer.getBounds().pad(0.08), { animate: false });
+      }
+    }, 50);
   }
 
   // Event Listeners
