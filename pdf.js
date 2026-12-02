@@ -368,7 +368,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  window.downloadKazNavPdf = function (site, building, label) {
+  window.downloadKazNavPdf = async function (site, building, label) {
     currentPageH_Pt = A4_H_MM * MM_TO_PT;
     const cmds = [];
 
@@ -386,14 +386,22 @@
       [0.85, 0.92, 0.88]
     );
 
-    // Map box (180mm x 220mm)
     const boxX = 15;
     const boxY = 44;
     const boxW = 180;
     const boxH = 220;
-    drawRect(cmds, boxX, boxY, boxW, boxH, [0.949, 0.937, 0.914], [0.75, 0.75, 0.75], 0.3);
 
-    // Compute bounds from site.poly (or building)
+    // Render echte OpenStreetMap tiles + overlay op een high-res canvas
+    const canvasW = 1620;
+    const canvasH = 1980;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#f2efe9";
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    // Bereken Web Mercator bounds voor de hele kazerne
     const pts = (site.poly && site.poly.length >= 3) ? site.poly : [[building.lat, building.lon]];
     let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
     for (const [lat, lon] of pts) {
@@ -402,98 +410,126 @@
       if (lon < minLon) minLon = lon;
       if (lon > maxLon) maxLon = lon;
     }
-    const padLat = Math.max((maxLat - minLat) * 0.08, 0.001);
-    const padLon = Math.max((maxLon - minLon) * 0.08, 0.0015);
+    const padLat = Math.max((maxLat - minLat) * 0.1, 0.0012);
+    const padLon = Math.max((maxLon - minLon) * 0.1, 0.0018);
     minLat -= padLat; maxLat += padLat;
     minLon -= padLon; maxLon += padLon;
 
-    const midLatRad = ((minLat + maxLat) / 2) * (Math.PI / 180);
-    const cosLat = Math.cos(midLatRad);
-    const spanX = (maxLon - minLon) * cosLat;
-    const spanY = maxLat - minLat;
-    const scale = Math.min(boxW / spanX, boxH / spanY);
-    const offsetX = boxX + (boxW - spanX * scale) / 2;
-    const offsetY = boxY + (boxH - spanY * scale) / 2;
-
-    const proj = (lat, lon) => {
-      const x = offsetX + (lon - minLon) * cosLat * scale;
-      const y = offsetY + (maxLat - lat) * scale;
-      return [x, y];
+    const lon2x = (lon, z) => ((lon + 180) / 360) * Math.pow(2, z);
+    const lat2y = (lat, z) => {
+      const r = (lat * Math.PI) / 180;
+      return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * Math.pow(2, z);
     };
 
-    // Clip to map box
-    cmds.push("q");
-    cmds.push(`${mm(boxX)} ${(currentPageH_Pt - (boxY + boxH) * MM_TO_PT).toFixed(3)} ${mm(boxW)} ${mm(boxH)} re W n`);
+    // Kies beste zoomniveau (max 17) zodat de hele kazerne in canvasW x canvasH past
+    let zoom = 17;
+    while (zoom > 12) {
+      const pxW = (lon2x(maxLon, zoom) - lon2x(minLon, zoom)) * 256;
+      const pxH = (lat2y(minLat, zoom) - lat2y(maxLat, zoom)) * 256;
+      if (pxW <= canvasW && pxH <= canvasH) break;
+      zoom--;
+    }
 
-    // 1. Site contour (OpenStreetMap landuse=military zachtroze)
-    if (site.poly && site.poly.length >= 3) {
-      cmds.push("0.961 0.894 0.886 rg 0.33 0.33 0.33 RG 0.7 w");
-      site.poly.forEach(([lat, lon], i) => {
-        const [x, y] = proj(lat, lon);
-        cmds.push(`${mm(x)} ${yTop(y)} ${i === 0 ? "m" : "l"}`);
+    const centerX = (lon2x(minLon, zoom) + lon2x(maxLon, zoom)) / 2;
+    const centerY = (lat2y(minLat, zoom) + lat2y(maxLat, zoom)) / 2;
+    const topLeftTileX = centerX - canvasW / 512;
+    const topLeftTileY = centerY - canvasH / 512;
+
+    const tileXStart = Math.floor(topLeftTileX);
+    const tileXEnd = Math.floor(centerX + canvasW / 512);
+    const tileYStart = Math.floor(topLeftTileY);
+    const tileYEnd = Math.floor(centerY + canvasH / 512);
+
+    const loadTile = (tx, ty) =>
+      new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve({ img, tx, ty });
+        img.onerror = () => resolve(null);
+        const sub = ["a", "b", "c"][(tx + ty) % 3];
+        img.src = `https://${sub}.tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
       });
-      cmds.push("h B");
-    }
 
-    // 2. Internal roads (OSM witte wegen met grijze rand)
-    if (site.roads && site.roads.nodes && site.roads.edges) {
-      cmds.push("0.73 0.73 0.73 RG 1.4 w 1 J");
-      for (const [u, v] of site.roads.edges) {
-        const nu = site.roads.nodes[u];
-        const nv = site.roads.nodes[v];
-        if (!nu || !nv) continue;
-        const [x1, y1] = proj(nu[0], nu[1]);
-        const [x2, y2] = proj(nv[0], nv[1]);
-        cmds.push(`${mm(x1)} ${yTop(y1)} m ${mm(x2)} ${yTop(y2)} l S`);
-      }
-      cmds.push("1 1 1 RG 0.85 w 1 J");
-      for (const [u, v] of site.roads.edges) {
-        const nu = site.roads.nodes[u];
-        const nv = site.roads.nodes[v];
-        if (!nu || !nv) continue;
-        const [x1, y1] = proj(nu[0], nu[1]);
-        const [x2, y2] = proj(nv[0], nv[1]);
-        cmds.push(`${mm(x1)} ${yTop(y1)} m ${mm(x2)} ${yTop(y2)} l S`);
+    const tilePromises = [];
+    for (let tx = tileXStart; tx <= tileXEnd; tx++) {
+      for (let ty = tileYStart; ty <= tileYEnd; ty++) {
+        tilePromises.push(loadTile(tx, ty));
       }
     }
+    const tiles = await Promise.all(tilePromises);
+    for (const t of tiles) {
+      if (!t) continue;
+      const dx = (t.tx - topLeftTileX) * 256;
+      const dy = (t.ty - topLeftTileY) * 256;
+      ctx.drawImage(t.img, dx, dy, 256, 256);
+    }
 
-    // 3. All buildings (OSM #d9d0c9 met #a3978e rand, geselecteerd gebouw in oranje/goud) + gebouwnummers
+    const toPx = (lat, lon) => [
+      (lon2x(lon, zoom) - topLeftTileX) * 256,
+      (lat2y(lat, zoom) - topLeftTileY) * 256,
+    ];
+
+    // Terreincontour
+    if (site.poly && site.poly.length >= 3) {
+      ctx.beginPath();
+      site.poly.forEach(([lat, lon], i) => {
+        const [x, y] = toPx(lat, lon);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = "#1e3a2f";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    // Geselecteerd gebouw highlighten
+    if (building.poly && building.poly.length >= 3) {
+      ctx.beginPath();
+      building.poly.forEach(([lat, lon], i) => {
+        const [x, y] = toPx(lat, lon);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = "rgba(250, 204, 21, 0.75)";
+      ctx.fill();
+      ctx.strokeStyle = "#ea580c";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+
+    // Alle gebouwnummers/-namen tekenen
     if (site.buildings) {
-      for (const b of site.buildings) {
-        if (!b.poly || b.poly.length < 3) continue;
-        const isSel = b.id === building.id;
-        cmds.push(isSel ? "0.98 0.80 0.08 rg 0.92 0.35 0.05 RG 1.1 w" : "0.851 0.816 0.788 rg 0.639 0.592 0.557 RG 0.35 w");
-        b.poly.forEach(([lat, lon], i) => {
-          const [x, y] = proj(lat, lon);
-          cmds.push(`${mm(x)} ${yTop(y)} ${i === 0 ? "m" : "l"}`);
-        });
-        cmds.push("h B");
-      }
-
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       for (const b of site.buildings) {
         const rawHnr = b.housenumber || "";
         const shortHnr = rawHnr.includes("-") ? rawHnr.split("-").slice(1).join("-") : rawHnr;
         const bText = b.ref || b.name || shortHnr;
         if (!bText) continue;
-        const [bx, by] = proj(b.lat, b.lon);
+        const [bx, by] = toPx(b.lat, b.lon);
         const isSel = b.id === building.id;
-        drawText(
-          cmds,
-          isSel ? "F2" : "F1",
-          isSel ? 7.5 : 5.5,
-          bx,
-          by + 1,
-          bText,
-          "center",
-          isSel ? [0.55, 0.18, 0.02] : [0.22, 0.25, 0.28]
-        );
+        ctx.font = isSel ? "bold 22px Helvetica, Arial, sans-serif" : "bold 15px Helvetica, Arial, sans-serif";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.strokeText(bText, bx, by);
+        ctx.fillStyle = isSel ? "#9a3412" : "#1e293b";
+        ctx.fillText(bText, bx, by);
       }
     }
 
-    cmds.push("Q");
+    // JPEG bytes uit canvas halen
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    const binStr = atob(dataUrl.split(",")[1]);
+
+    // Plaats afbeelding in PDF
+    const yBottomPt = currentPageH_Pt - (boxY + boxH) * MM_TO_PT;
+    cmds.push(`q ${mm(boxW)} 0 0 ${mm(boxH)} ${mm(boxX)} ${yBottomPt.toFixed(3)} cm /Im1 Do Q`);
+    drawRect(cmds, boxX, boxY, boxW, boxH, null, [0.7, 0.75, 0.8], 0.3);
 
     // Footer
-    drawText(cmds, "F1", 8, 15, 278, "Legenda: Oranje = Geselecteerd gebouw  |  Groen = Kazerneterrein (OpenStreetMap)", "left", [0.35, 0.4, 0.45]);
+    drawText(cmds, "F1", 8, 15, 278, "Kaart: © OpenStreetMap-bijdragers  |  Oranje = Geselecteerd gebouw", "left", [0.35, 0.4, 0.45]);
     drawText(cmds, "F1", 8, 195, 285, "https://jaspersss.github.io/KazNav/", "right", [0.45, 0.5, 0.55]);
 
     const stream = cmds.join("\n");
@@ -501,10 +537,11 @@
     const addObj = (body) => { objects.push(body); return objects.length; };
     addObj("<< /Type /Catalog /Pages 2 0 R >>");
     addObj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-    addObj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(A4_W_MM * MM_TO_PT).toFixed(3)} ${(A4_H_MM * MM_TO_PT).toFixed(3)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`);
+    addObj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(A4_W_MM * MM_TO_PT).toFixed(3)} ${(A4_H_MM * MM_TO_PT).toFixed(3)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> /XObject << /Im1 7 0 R >> >> /Contents 6 0 R >>`);
     addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
     addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     addObj(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    addObj(`<< /Type /XObject /Subtype /Image /Width ${canvasW} /Height ${canvasH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${binStr.length} >>\nstream\n${binStr}\nendstream`);
 
     let pdf = "%PDF-1.4\n";
     const offsets = [0];
