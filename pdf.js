@@ -592,7 +592,13 @@
     drawRect(cmds, boxX, boxY, boxW, boxH, null, [0.7, 0.75, 0.8], 0.3);
 
     // Footer
+    const disclaimer = {
+      nl: "Uitsluitend publieke OpenStreetMap-data. Geen cookies of trackers.",
+      en: "Public OpenStreetMap data only. No cookies or trackers.",
+      de: "Ausschließlich öffentliche OpenStreetMap-Daten. Keine Cookies oder Tracker.",
+    }[lang];
     drawText(cmds, "F1", 8, 15, 278, t.footer, "left", [0.35, 0.4, 0.45]);
+    drawText(cmds, "F1", 7.5, 15, 285, disclaimer, "left", [0.45, 0.5, 0.55]);
     drawText(cmds, "F1", 8, 195, 285, "https://KazNav.jasperneeleman.nl", "right", [0.45, 0.5, 0.55]);
 
     // Optioneel eigen logo rechtsboven in header
