@@ -435,9 +435,18 @@
       cmds.push("h B");
     }
 
-    // 2. Internal roads (witte/warme wegen met subtiele rand)
+    // 2. Internal roads (duidelijke wegen met subtiele rand)
     if (site.roads && site.roads.nodes && site.roads.edges) {
-      cmds.push("0.55 0.58 0.62 RG 0.5 w");
+      cmds.push("0.65 0.68 0.72 RG 1.4 w 1 J");
+      for (const [u, v] of site.roads.edges) {
+        const nu = site.roads.nodes[u];
+        const nv = site.roads.nodes[v];
+        if (!nu || !nv) continue;
+        const [x1, y1] = proj(nu[0], nu[1]);
+        const [x2, y2] = proj(nv[0], nv[1]);
+        cmds.push(`${mm(x1)} ${yTop(y1)} m ${mm(x2)} ${yTop(y2)} l S`);
+      }
+      cmds.push("0.98 0.98 0.98 RG 0.8 w 1 J");
       for (const [u, v] of site.roads.edges) {
         const nu = site.roads.nodes[u];
         const nv = site.roads.nodes[v];
@@ -448,17 +457,36 @@
       }
     }
 
-    // 3. All buildings (warme steenkleur, geselecteerd gebouw in oranje/goud)
+    // 3. All buildings (warme steenkleur, geselecteerd gebouw in oranje/goud) + gebouwnummers
     if (site.buildings) {
       for (const b of site.buildings) {
         if (!b.poly || b.poly.length < 3) continue;
         const isSel = b.id === building.id;
-        cmds.push(isSel ? "0.98 0.80 0.08 rg 0.92 0.35 0.05 RG 1.0 w" : "0.85 0.82 0.78 rg 0.60 0.57 0.53 RG 0.3 w");
+        cmds.push(isSel ? "0.98 0.80 0.08 rg 0.92 0.35 0.05 RG 1.1 w" : "0.85 0.82 0.78 rg 0.55 0.52 0.48 RG 0.35 w");
         b.poly.forEach(([lat, lon], i) => {
           const [x, y] = proj(lat, lon);
           cmds.push(`${mm(x)} ${yTop(y)} ${i === 0 ? "m" : "l"}`);
         });
         cmds.push("h B");
+      }
+
+      for (const b of site.buildings) {
+        const rawHnr = b.housenumber || "";
+        const shortHnr = rawHnr.includes("-") ? rawHnr.split("-").slice(1).join("-") : rawHnr;
+        const bText = b.ref || b.name || shortHnr;
+        if (!bText) continue;
+        const [bx, by] = proj(b.lat, b.lon);
+        const isSel = b.id === building.id;
+        drawText(
+          cmds,
+          isSel ? "F2" : "F1",
+          isSel ? 7.5 : 5.5,
+          bx,
+          by + 1,
+          bText,
+          "center",
+          isSel ? [0.55, 0.18, 0.02] : [0.22, 0.25, 0.28]
+        );
       }
     }
 
