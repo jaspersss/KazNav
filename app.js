@@ -339,11 +339,24 @@
   });
 
   btnPrint.addEventListener("click", () => {
-    fitWholeSiteForPrint();
-    setTimeout(() => window.print(), 300);
+    document.body.classList.add("print-mode");
+    setTimeout(() => {
+      fitWholeSiteForPrint();
+      setTimeout(() => {
+        window.print();
+      }, 300);
+    }, 150);
   });
 
-  window.addEventListener("beforeprint", fitWholeSiteForPrint);
+  window.addEventListener("afterprint", () => {
+    document.body.classList.remove("print-mode");
+    setTimeout(() => {
+      map.invalidateSize({ animate: false });
+      if (currentBuilding) {
+        map.setView([currentBuilding.lat, currentBuilding.lon], 17, { animate: false });
+      }
+    }, 100);
+  });
 
   mobileToggleBtn.addEventListener("click", () => {
     sidebar.classList.toggle("collapsed");

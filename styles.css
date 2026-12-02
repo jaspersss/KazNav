@@ -414,6 +414,32 @@ html, body {
 }
 
 /* Print / A4 PDF Stylesheet */
+body.print-mode .sidebar,
+body.print-mode .mobile-toggle-btn,
+body.print-mode .leaflet-control-zoom {
+  display: none !important;
+}
+
+body.print-mode .app-layout {
+  display: block;
+  height: auto;
+  width: 100%;
+  overflow: visible;
+}
+
+body.print-mode .print-header {
+  display: block !important;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #1e3a2f;
+}
+
+body.print-mode .map-container,
+body.print-mode #map {
+  width: 100% !important;
+  height: 210mm !important;
+}
+
 @media print {
   @page {
     size: A4 portrait;
