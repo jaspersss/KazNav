@@ -217,6 +217,7 @@ def fetch_site_details(site: dict) -> dict:
     ways = []
     gate_nodes = []
     addr_nodes = []
+    cities = []
 
     for el in elements:
         etype = el.get("type")
@@ -239,6 +240,8 @@ def fetch_site_details(site: dict) -> dict:
                     "street": tags.get("addr:street", "").strip(),
                     "ref": tags.get("ref", "").strip(),
                 })
+            if tags.get("addr:city"):
+                cities.append(tags.get("addr:city").strip())
         elif etype == "way":
             ways.append(el)
 
@@ -347,9 +350,12 @@ def fetch_site_details(site: dict) -> dict:
             "type": "fallback",
         })
 
+    plaats = max(set(cities), key=cities.count) if cities else ""
+
     return {
         "name": site["name"],
         "slug": site["slug"],
+        "plaats": plaats,
         "type": site["military_type"],
         "poly": site_poly,
         "gates": gates,
@@ -374,6 +380,7 @@ def build_index_from_existing():
                 "id": b["id"],
                 "kazerne": details["name"],
                 "slug": details["slug"],
+                "plaats": details.get("plaats", ""),
                 "gebouw_naam": b.get("name", ""),
                 "ref": b.get("ref", ""),
                 "huisnummer": b.get("housenumber", ""),
