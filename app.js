@@ -6,6 +6,82 @@
   let currentBuilding = null;
   let sitePolygonLayer = null;
 
+  const browserLang = (navigator.language || "nl").toLowerCase();
+  let currentLang = browserLang.startsWith("nl") ? "nl" : browserLang.startsWith("de") ? "de" : "en";
+
+  const UI_I18N = {
+    nl: {
+      subtitle: "OpenStreetMap Kazerne Navigator",
+      searchPlaceholder: "Zoek kazerne, gebouwnr, naam of huisnr...",
+      allSites: "— Alle defensielocaties —",
+      back: "← Terug naar resultaten",
+      gmaps: "Open in Google Maps",
+      pdf: "Download PDF (hele kazerne)",
+      invite: "Maak uitnodiging (PDF)",
+      noResults: "Geen gebouwen gevonden.",
+      results: "resultaten",
+      resultsMore: "150+ resultaten (verfijn zoekopdracht)",
+      updated: "OSM-data bijgewerkt",
+      sites: "locaties",
+      buildings: "gebouwen",
+      buildingPrefix: "Gebouw",
+    },
+    de: {
+      subtitle: "OpenStreetMap Kasernen-Navigator",
+      searchPlaceholder: "Kaserne, Gebäudenr., Name suchen...",
+      allSites: "— Alle Standorte —",
+      back: "← Zurück zu den Ergebnissen",
+      gmaps: "In Google Maps öffnen",
+      pdf: "PDF herunterladen (ganze Kaserne)",
+      invite: "Einladung erstellen (PDF)",
+      noResults: "Keine Gebäude gefunden.",
+      results: "Ergebnisse",
+      resultsMore: "150+ Ergebnisse (Suche verfeinern)",
+      updated: "OSM-Daten aktualisiert",
+      sites: "Standorte",
+      buildings: "Gebäude",
+      buildingPrefix: "Gebäude",
+    },
+    en: {
+      subtitle: "OpenStreetMap Base Navigator",
+      searchPlaceholder: "Search base, building no., name...",
+      allSites: "— All military sites —",
+      back: "← Back to results",
+      gmaps: "Open in Google Maps",
+      pdf: "Download PDF (entire base)",
+      invite: "Create invitation (PDF)",
+      noResults: "No buildings found.",
+      results: "results",
+      resultsMore: "150+ results (refine search)",
+      updated: "OSM data updated",
+      sites: "sites",
+      buildings: "buildings",
+      buildingPrefix: "Building",
+    },
+  };
+
+  function applyLanguage(lang) {
+    currentLang = UI_I18N[lang] ? lang : "en";
+    const t = UI_I18N[currentLang];
+    document.documentElement.lang = currentLang;
+    const sub = document.getElementById("uiSubtitle");
+    if (sub) sub.textContent = t.subtitle;
+    searchInput.placeholder = t.searchPlaceholder;
+    if (kazerneSelect.options[0]) kazerneSelect.options[0].textContent = t.allSites;
+    backToResultsBtn.textContent = t.back;
+    const gmSpan = btnGmapsBuilding.querySelector("span");
+    if (gmSpan) gmSpan.textContent = t.gmaps;
+    const pdfSpan = btnPrint.querySelector("span");
+    if (pdfSpan) pdfSpan.textContent = t.pdf;
+    const invSpan = btnInvite.querySelector("span");
+    if (invSpan) invSpan.textContent = t.invite;
+    if (invLang) invLang.value = currentLang;
+    document.querySelectorAll(".lang-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === currentLang);
+    });
+    if (indexItems.length > 0) filterResults();
+  }
+
   // Map & Layers
   const map = L.map("map", { zoomControl: true }).setView([52.1326, 5.2913], 7);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -464,5 +540,10 @@
       .replace(/"/g, "&quot;");
   }
 
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+  });
+
+  applyLanguage(currentLang);
   init();
 })();
