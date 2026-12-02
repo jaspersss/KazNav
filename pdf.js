@@ -368,7 +368,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  window.downloadKazNavPdf = async function (site, building, label) {
+  window.downloadKazNavPdf = async function (site, building, label, invite = null) {
     currentPageH_Pt = A4_H_MM * MM_TO_PT;
     const cmds = [];
 
@@ -386,10 +386,33 @@
       [0.85, 0.92, 0.88]
     );
 
+    let boxY = 44;
+    let boxH = 220;
+
+    if (invite) {
+      // Uitnodigingsblok onder de header
+      drawRect(cmds, 15, 41, 180, 32, [0.96, 0.97, 0.98], [0.82, 0.85, 0.88], 0.3);
+      let iy = 47;
+      if (invite.dateTime) {
+        drawText(cmds, "F2", 9.5, 20, iy, `Datum & tijd: ${invite.dateTime}`, "left", [0.1, 0.15, 0.2]);
+        iy += 6;
+      }
+      if (invite.where) {
+        drawText(cmds, "F2", 9.5, 20, iy, `Locatie in gebouw: ${invite.where}`, "left", [0.1, 0.15, 0.2]);
+        iy += 6;
+      }
+      const stdText = "Instructie: Geldig legitimatiebewijs meenemen, melden bij de wacht.";
+      drawText(cmds, "F1", 9, 20, iy, stdText, "left", [0.2, 0.25, 0.3]);
+      if (invite.notes) {
+        iy += 5.5;
+        drawText(cmds, "F1", 9, 20, iy, invite.notes.replace(/\s+/g, " ").slice(0, 95), "left", [0.2, 0.25, 0.3]);
+      }
+      boxY = 77;
+      boxH = 187;
+    }
+
     const boxX = 15;
-    const boxY = 44;
     const boxW = 180;
-    const boxH = 220;
 
     // Render echte OpenStreetMap tiles + overlay op een high-res canvas
     const canvasW = 1620;
@@ -530,18 +553,57 @@
 
     // Footer
     drawText(cmds, "F1", 8, 15, 278, "Kaart: © OpenStreetMap-bijdragers  |  Oranje = Geselecteerd gebouw", "left", [0.35, 0.4, 0.45]);
-    drawText(cmds, "F1", 8, 195, 285, "https://jaspersss.github.io/KazNav/", "right", [0.45, 0.5, 0.55]);
+    drawText(cmds, "F1", 8, 195, 285, "https://KazNav.jasperneeleman.nl", "right", [0.45, 0.5, 0.55]);
+
+    // Optioneel eigen logo rechtsboven in header
+    let logoBin = null;
+    let logoW = 0;
+    let logoH = 0;
+    if (invite && invite.logoDataUrl) {
+      try {
+        const img = await new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = rej;
+          im.src = invite.logoDataUrl;
+        });
+        const lc = document.createElement("canvas");
+        const maxH = 180;
+        const ratio = Math.min(360 / img.width, maxH / img.height);
+        lc.width = Math.max(1, Math.round(img.width * ratio));
+        lc.height = Math.max(1, Math.round(img.height * ratio));
+        const lctx = lc.getContext("2d");
+        lctx.fillStyle = "#1e3a2f";
+        lctx.fillRect(0, 0, lc.width, lc.height);
+        lctx.drawImage(img, 0, 0, lc.width, lc.height);
+        const lUrl = lc.toDataURL("image/jpeg", 0.9);
+        logoBin = atob(lUrl.split(",")[1]);
+        logoW = lc.width;
+        logoH = lc.height;
+        const drawH = 18;
+        const drawW = (lc.width / lc.height) * drawH;
+        const lx = 192 - drawW;
+        const lyBottom = currentPageH_Pt - 35 * MM_TO_PT;
+        cmds.push(`q ${mm(drawW)} 0 0 ${mm(drawH)} ${mm(lx)} ${lyBottom.toFixed(3)} cm /Im2 Do Q`);
+      } catch (e) {
+        console.warn("Logo kon niet geladen worden:", e);
+      }
+    }
 
     const stream = cmds.join("\n");
     const objects = [];
     const addObj = (body) => { objects.push(body); return objects.length; };
+    const xObjDict = logoBin ? "/XObject << /Im1 7 0 R /Im2 8 0 R >>" : "/XObject << /Im1 7 0 R >>";
     addObj("<< /Type /Catalog /Pages 2 0 R >>");
     addObj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-    addObj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(A4_W_MM * MM_TO_PT).toFixed(3)} ${(A4_H_MM * MM_TO_PT).toFixed(3)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> /XObject << /Im1 7 0 R >> >> /Contents 6 0 R >>`);
+    addObj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(A4_W_MM * MM_TO_PT).toFixed(3)} ${(A4_H_MM * MM_TO_PT).toFixed(3)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> ${xObjDict} >> /Contents 6 0 R >>`);
     addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
     addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     addObj(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     addObj(`<< /Type /XObject /Subtype /Image /Width ${canvasW} /Height ${canvasH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${binStr.length} >>\nstream\n${binStr}\nendstream`);
+    if (logoBin) {
+      addObj(`<< /Type /XObject /Subtype /Image /Width ${logoW} /Height ${logoH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logoBin.length} >>\nstream\n${logoBin}\nendstream`);
+    }
 
     let pdf = "%PDF-1.4\n";
     const offsets = [0];

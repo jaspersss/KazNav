@@ -17,7 +17,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
 </head>
 <body>
   <div class="app-layout">
@@ -96,6 +96,13 @@
               </svg>
               <span>Download PDF (hele kazerne)</span>
             </button>
+            <button id="btnInvite" class="btn btn-outline btn-icon">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <polyline points="3 6 12 13 21 6"/>
+              </svg>
+              <span>Maak uitnodiging (PDF)</span>
+            </button>
           </div>
         </div>
       </section>
@@ -120,13 +127,42 @@
     </main>
   </div>
 
+  <!-- Uitnodiging Modal -->
+  <div id="inviteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
+    <div class="modal-card">
+      <h3 id="inviteModalTitle">Uitnodiging maken (PDF)</h3>
+      <p class="modal-sub">Alles blijft 100% lokaal op je apparaat.</p>
+
+      <label class="modal-label">Datum &amp; tijd
+        <input type="text" id="invDateTime" placeholder="bijv. woensdag 10 dec, 09:30" />
+      </label>
+
+      <label class="modal-label">Waar in het gebouw
+        <input type="text" id="invWhere" placeholder="bijv. 2e verdieping, kamer 2.14" />
+      </label>
+
+      <label class="modal-label">Extra instructies (optioneel)
+        <textarea id="invNotes" rows="2" placeholder="Standaard: Geldig legitimatiebewijs meenemen, melden bij de wacht."></textarea>
+      </label>
+
+      <label class="modal-label">Eigen logo (optioneel, PNG/JPG)
+        <input type="file" id="invLogo" accept="image/png,image/jpeg" />
+      </label>
+
+      <div class="modal-actions">
+        <button id="invCancelBtn" class="btn btn-outline" type="button">Annuleren</button>
+        <button id="invDownloadBtn" class="btn btn-primary" type="button">Download Uitnodiging</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Leaflet JS -->
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="./pdf.js?v=15"></script>
-  <script src="./app.js?v=14"></script>
+  <script src="./pdf.js?v=16"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 </html>
