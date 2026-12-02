@@ -599,7 +599,7 @@
     }[lang];
     drawText(cmds, "F1", 8, 15, 278, t.footer, "left", [0.35, 0.4, 0.45]);
     drawText(cmds, "F1", 7.5, 15, 285, disclaimer, "left", [0.45, 0.5, 0.55]);
-    drawText(cmds, "F1", 8, 195, 285, "https://KazNav.jasperneeleman.nl", "right", [0.45, 0.5, 0.55]);
+    drawText(cmds, "F1", 7.5, 195, 285, "https://KazNav.jasperneeleman.nl", "right", [0.45, 0.5, 0.55]);
 
     // Optioneel eigen logo rechtsboven in header
     let logoBin = null;
