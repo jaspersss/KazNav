@@ -372,19 +372,19 @@
     currentPageH_Pt = A4_H_MM * MM_TO_PT;
     const cmds = [];
 
+    const addrParts = [];
+    if (building.street) addrParts.push(building.street);
+    if (building.housenumber) addrParts.push(building.housenumber);
+    if (site.plaats) addrParts.push(site.plaats);
+    const addrStr = addrParts.join(" ").trim();
+    const subHeader = addrStr
+      ? `Adres: ${addrStr}  (${building.lat.toFixed(5)}, ${building.lon.toFixed(5)})`
+      : `Navigatie GPS: ${building.lat.toFixed(5)}, ${building.lon.toFixed(5)}`;
+
     // Header
     drawRect(cmds, 15, 14, 180, 24, [0.118, 0.227, 0.184], null);
     drawText(cmds, "F2", 16, 20, 22, `${site.name} — ${label}`, "left", [1, 1, 1]);
-    drawText(
-      cmds,
-      "F1",
-      10,
-      20,
-      30,
-      `GPS gebouw: ${building.lat.toFixed(5)}, ${building.lon.toFixed(5)}  |  KazNav (OpenStreetMap)`,
-      "left",
-      [0.85, 0.92, 0.88]
-    );
+    drawText(cmds, "F1", 10, 20, 30, subHeader, "left", [0.85, 0.92, 0.88]);
 
     const I18N = {
       nl: {
