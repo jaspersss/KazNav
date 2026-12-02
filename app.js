@@ -562,8 +562,9 @@
   let logoTaps = 0;
   let logoTapTimer = null;
   const brandLogo = document.querySelector(".brand-logo");
-  if (brandLogo) {
-    brandLogo.addEventListener("click", () => {
+  const secretTargets = [brandLogo, detailKazerne].filter(Boolean);
+  secretTargets.forEach((el) => {
+    el.addEventListener("click", () => {
       logoTaps++;
       clearTimeout(logoTapTimer);
       logoTapTimer = setTimeout(() => { logoTaps = 0; }, 2000);
@@ -574,7 +575,7 @@
         syncTomTomBtn();
       }
     });
-  }
+  });
 
   applyLanguage(currentLang);
   init();
