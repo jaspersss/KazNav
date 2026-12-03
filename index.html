@@ -17,7 +17,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="./styles.css?v=16" />
+  <link rel="stylesheet" href="./styles.css?v=30" />
 </head>
 <body>
   <div class="app-layout">
@@ -93,6 +93,21 @@
                 <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
               </svg>
               <span>Open in TomTom</span>
+            </a>
+            <a id="btnWaze" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-icon hidden">
+              <span>Open in Waze</span>
+            </a>
+            <a id="btnFlitsmeister" href="#" class="btn btn-outline btn-icon hidden">
+              <span>Open in Flitsmeister</span>
+            </a>
+            <a id="btnAppleMaps" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-icon hidden">
+              <span>Open in Apple Kaarten</span>
+            </a>
+            <a id="btnHere" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-icon hidden">
+              <span>Open in HERE WeGo</span>
+            </a>
+            <a id="btnOsmAnd" href="#" class="btn btn-outline btn-icon hidden">
+              <span>Open in OsmAnd</span>
             </a>
             <button id="btnPrint" class="btn btn-outline btn-icon">
               <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -184,6 +199,26 @@
     </div>
   </div>
 
+  <!-- Instellingen Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <h3 id="settingsModalTitle">Knoppen &amp; Navigatie-apps</h3>
+      <p class="modal-sub">Kies welke knoppen zichtbaar zijn op dit apparaat.</p>
+      <div class="settings-list">
+        <label class="settings-row"><span>Google Maps</span><input type="checkbox" id="setGmaps" checked /></label>
+        <label class="settings-row"><span>Download PDF</span><input type="checkbox" id="setPdf" checked /></label>
+        <label class="settings-row"><span>Maak uitnodiging (PDF)</span><input type="checkbox" id="setInvite" checked /></label>
+        <label class="settings-row"><span>TomTom GO</span><input type="checkbox" id="setTomTom" /></label>
+        <label class="settings-row"><span>Waze</span><input type="checkbox" id="setWaze" /></label>
+        <label class="settings-row"><span>Flitsmeister</span><input type="checkbox" id="setFlitsmeister" /></label>
+        <label class="settings-row"><span>Apple Kaarten</span><input type="checkbox" id="setAppleMaps" /></label>
+        <label class="settings-row"><span>HERE WeGo</span><input type="checkbox" id="setHere" /></label>
+        <label class="settings-row"><span>OsmAnd</span><input type="checkbox" id="setOsmAnd" /></label>
+      </div>
+      <button id="settingsCloseBtn" class="btn btn-primary" type="button">Sluiten</button>
+    </div>
+  </div>
+
   <!-- Leaflet JS -->
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -191,6 +226,6 @@
     crossorigin=""
   ></script>
   <script src="./pdf.js?v=29"></script>
-  <script src="./app.js?v=17"></script>
+  <script src="./app.js?v=30"></script>
 </body>
 </html>
